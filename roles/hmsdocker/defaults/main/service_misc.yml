@@ -38,6 +38,28 @@ hmsdocker_tautulli_jbops_install_path: "{{ hmsdocker_apps_path }}/tautulli/confi
 ### End Tautulli settings
 #######################################################################
 
+#######################################################################
+### SABnzbd settings
+# Client addresses SABnzbd treats as local (its `local_ranges` setting): only these can use the web UI and API,
+# unless you change "External internet access" in SABnzbd. The playbook adds any that are missing and keeps the rest,
+# along with the subnets of SABnzbd's Docker networks (so the other containers and Traefik/Caddy are let in).
+# When SABnzbd is behind Traefik/Caddy, defaults to the networks allowed through them (`hmsdocker_proxy_allow_list`,
+# so IPv6 prefixes listed there are included). Otherwise, or when set to [], the setting is left alone
+hmsdocker_sabnzbd_local_ranges: >-
+  {{ ((hmsdocker_proxy_allow_list | split(',') | map('trim') | select | list) + [hmsdocker_docker_network_base_subnet])
+     if 'sabnzbd' in hmsdocker_proxy_enabled_containers | default([]) else [] }}
+
+# Proxies whose X-Forwarded-For header SABnzbd believes (its `xff_trusted_hosts` setting), so it sees the real client
+# behind Traefik/Caddy. The playbook adds any that are missing and keeps the rest, along with the subnets of SABnzbd's
+# Docker networks (where Traefik/Caddy are). When SABnzbd is behind Traefik/Caddy, defaults to the Docker subnet and
+# `hmsdocker_proxy_trusted_proxies`. SABnzbd refuses requests with this header from any other address, so add any other
+# proxy you put in front of SABnzbd. Otherwise, or when set to [], the setting is left alone
+hmsdocker_sabnzbd_xff_trusted_hosts: >-
+  {{ ([hmsdocker_docker_network_base_subnet] + (hmsdocker_proxy_trusted_proxies | default([], true)))
+     if 'sabnzbd' in hmsdocker_proxy_enabled_containers | default([]) else [] }}
+### End SABnzbd settings
+#######################################################################
+
 
 # Additional environment variables to add to the Unpackerr container
 # See: https://unpackerr.zip/docs/install/configuration

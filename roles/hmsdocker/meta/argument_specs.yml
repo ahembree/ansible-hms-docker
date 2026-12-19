@@ -181,6 +181,14 @@ argument_specs:
       hmsdocker_enable_nvidia_gpu:
         type: bool
         description: Run the gpu role to install Nvidia container toolkit and configure dockerd runtime.
+      hmsdocker_sabnzbd_local_ranges:
+        type: list
+        elements: str
+        description: Client networks SABnzbd treats as local (its local_ranges), added to its config when missing. Behind the reverse proxy, defaults to hmsdocker_proxy_allow_list and the Docker subnet.
+      hmsdocker_sabnzbd_xff_trusted_hosts:
+        type: list
+        elements: str
+        description: Proxies whose X-Forwarded-For header SABnzbd trusts (its xff_trusted_hosts), added to its config when missing.
       hmsdocker_app_bootstrap:
         type: bool
         description: After containers start, initialize supported apps via their HTTP APIs.
