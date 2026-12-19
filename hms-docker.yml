@@ -3,6 +3,11 @@
   hosts: all
   become: true
   gather_facts: true
+  # min + network covers every fact the roles use; skipping hardware avoids
+  # reading every mount, which is slow and can hang on a stale NAS mount.
+  gather_subset:
+    - '!all'
+    - network
   vars:
     # Must be a QUOTED 3-part semver (X.Y.Z) — unquoted values like 1.20 parse
     # as the YAML float 1.2 and break the version comparison.
