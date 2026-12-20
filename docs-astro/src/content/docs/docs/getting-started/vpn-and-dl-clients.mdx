@@ -76,7 +76,17 @@ SABnzbd does not require a VPN configuration.
 
 :::note[Auto-Configuration]
 
-When SABnzbd is first deployed, the playbook will automatically configure the `host_whitelist` in SABnzbd's config file to include the container hostname (`sabnzbd`) and the Traefik proxy hostname (e.g., `sabnzbd.<domain>`). This allows both internal Docker network access and Traefik reverse proxy access to work without manual configuration.
+On every run, the playbook adds the container hostname (`sabnzbd`) and, when SABnzbd is behind the reverse proxy (Traefik or Caddy), its proxy hostname (e.g., `sabnzbd.<domain>`) to the `host_whitelist` in SABnzbd's config file, then restarts SABnzbd if it changed anything. Hostnames already in the list are kept. This allows both internal Docker network access and reverse proxy access to work without manual configuration.
+
+When SABnzbd is behind the reverse proxy, it also updates these settings. The variables can be set in any file in `inventory/group_vars/all/` (`make config` copies them to `service_misc.yml`, `make update` does not add them to an existing one):
+
+- `local_ranges`, the client addresses SABnzbd treats as local, from `hmsdocker_sabnzbd_local_ranges`. By default these are the networks allowed through the reverse proxy (`hmsdocker_proxy_allow_list`), so SABnzbd lets in the same clients as Traefik or Caddy. Once `local_ranges` has entries, SABnzbd refuses clients from any other network, unless you change its "External internet access" setting.
+- `xff_trusted_hosts`, the proxies whose `X-Forwarded-For` header SABnzbd believes, so it sees the real client behind Traefik or Caddy, from `hmsdocker_sabnzbd_xff_trusted_hosts`. By default these are the Docker subnet and any `hmsdocker_proxy_trusted_proxies`. SABnzbd refuses requests carrying that header from any other address, so add any other reverse proxy you put in front of SABnzbd.
+- `verify_xff_header` is turned on: since SABnzbd 5.2.0, requests carrying the header are refused while it is off.
+
+The subnets of SABnzbd's Docker networks are added to both lists, so the other containers and the reverse proxy are let in. Entries already in the lists are kept. Set either variable to `[]` to leave that setting alone.
+
+If you reach SABnzbd over IPv6 and the reverse proxy sees your devices' IPv6 addresses, add your IPv6 prefixes to `hmsdocker_proxy_allow_list`, and SABnzbd picks them up. A global prefix from your ISP can change, a ULA prefix (`fd00::/8`) does not.
 
 :::
 
