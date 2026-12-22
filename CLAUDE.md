@@ -31,7 +31,7 @@ There is no separate test runner; CI in [.github/workflows/run-playbook.yml](.gi
 [hms-docker.yml](hms-docker.yml) is the only playbook. Order of operations:
 
 1. **pre_tasks** — `import_role: hmsdocker, tasks_from: preflight` validates all required vars and feature flags BEFORE any host mutation. Then optionally imports the `gpu` role.
-2. **roles** — `galaxy-roles/geerlingguy.docker` installs/configures Docker. Daemon settings (`docker_daemon_options`) are merged from `live-restore` (`hmsdocker_docker_live_restore`), the base dict, `hmsdocker_docker_daemon_options_extra` and a Nvidia-runtime dict when `hmsdocker_enable_nvidia_gpu` is true.
+2. **roles** — `galaxy-roles/geerlingguy.docker` installs/configures Docker. Daemon settings (`docker_daemon_options`) are merged from a base dict, the user's `hmsdocker_docker_daemon_options_extra` and a Nvidia-runtime dict when `hmsdocker_enable_nvidia_gpu` is true.
 3. **tasks** — GPU CUDA-container validation, optional `unifi_dns` role, then the main `hmsdocker` role.
 
 Inventory is [inventory/hosts.yml](inventory/hosts.yml) (bare: just localhost with `ansible_connection: local`). User config lives in `inventory/group_vars/all/` and is gitignored — populated by `make config`.

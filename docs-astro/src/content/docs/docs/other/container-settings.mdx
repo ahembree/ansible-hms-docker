@@ -225,7 +225,6 @@ The IP range used for all Docker networks. Individual `/24` subnets are provisio
 
 ```yaml
 hmsdocker_docker_daemon_options_extra: {}
-hmsdocker_docker_live_restore: true
 ```
 
 `hmsdocker_docker_daemon_options_extra` is merged on top of `hmsdocker_docker_daemon_options_base` (address pool and log rotation) when the playbook writes Docker's `/etc/docker/daemon.json`:
@@ -234,14 +233,14 @@ hmsdocker_docker_live_restore: true
 hmsdocker_docker_daemon_options_extra:
   log-opts:
     max-size: "50m"
-  ipv6: true
+  live-restore: true
 ```
 
-`hmsdocker_docker_live_restore` turns on Docker's [live restore](https://docs.docker.com/engine/daemon/live-restore/): containers keep running while Docker itself is restarted or updated. Set it to `false` if Docker is in swarm mode, Docker does not start with both.
+[`live-restore`](https://docs.docker.com/engine/daemon/live-restore/) keeps containers running while Docker itself is restarted or updated. Docker does not start with it in swarm mode.
 
 :::caution
 
-Docker is restarted whenever these settings change `daemon.json`. Without live restore, and on the run that turns it on, that restarts every container.
+Docker is restarted whenever these settings change `daemon.json`, which restarts every container.
 
 :::
 

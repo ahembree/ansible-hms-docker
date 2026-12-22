@@ -32,12 +32,8 @@ hmsdocker_docker_daemon_options_base:
     max-file: "3"
 
 # Extra Docker daemon settings, merged on top of the base settings above // default: {}
-# Example: hmsdocker_docker_daemon_options_extra: { "log-opts": { "max-size": "50m" }, "ipv6": true }
+# Example: hmsdocker_docker_daemon_options_extra: { "log-opts": { "max-size": "50m" }, "live-restore": true }
 hmsdocker_docker_daemon_options_extra: {}
-
-# Keep containers running while Docker itself is restarted or updated (Docker's "live-restore") // default: true
-# Set this to false if Docker is in swarm mode: Docker does not start with both
-hmsdocker_docker_live_restore: true
 
 # Most home networks are a "/24" network, so this is the default // default: "24"
 # If you don't know what this means, leave the next 2 lines alone
