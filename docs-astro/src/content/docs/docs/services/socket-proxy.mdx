@@ -11,14 +11,14 @@ The socket proxy closes that gap. While it is enabled (the default for new insta
 
 ## Enabling
 
-`socket-proxy` is enabled by default in the [Container Map](/docs/container-list/#container-map). If your `container_map.yml` already has a `socket-proxy` entry with `enabled: false`, it stays that way (`make update` does not change settings you already have), so enable it there and run the playbook:
+`socket-proxy` is enabled by default in the [Container Map](/docs/container-list/#container-map). If your `container_map.yml` already has it set to `enabled: false`, enable it there and run the playbook:
 
 ```yaml
   socket-proxy:
     enabled: true
 ```
 
-While it is disabled and a container is reachable from the internet (`expose_to_public: true` or the Cloudflare Tunnel), the playbook prints a warning that lists the containers using the unfiltered Docker socket.
+The playbook warns while it is disabled and a container is reachable from the internet (`expose_to_public: true` or the Cloudflare Tunnel).
 
 For every supported container that is enabled, the playbook then:
 

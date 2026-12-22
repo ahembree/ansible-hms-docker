@@ -22,11 +22,6 @@ ansible_python_interpreter: /usr/bin/python3
 hmsdocker_management_network_containers:
   - dockhand
   - portainer
-# The Docker networks the reverse proxy is on. Requests from these networks are refused for the containers
-# above, see hmsdocker_management_network_blocked_ranges in tasks/main.yml.
-hmsdocker_management_network_proxy_networks:
-  - proxy_net
-  - mgmt_net
 
 # Containers whose media share mount honors hmsdocker_readonly_media_containers.
 # Listing any other container there has no effect and triggers a preflight warning.

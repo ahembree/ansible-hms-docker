@@ -13,7 +13,7 @@ services:
         max-file: "5"
       driver: json-file
     networks:
-      - {{ 'mgmt_net' if hmsdocker_management_network_active | bool else 'proxy_net' }}
+      - mgmt_net
     {% if 'portainer' in hmsdocker_expose_ports_enabled_containers %}
     ports:
       - 9000:9000

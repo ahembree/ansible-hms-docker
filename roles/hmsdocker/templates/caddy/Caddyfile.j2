@@ -127,8 +127,7 @@
 }
 
 {% if hmsdocker_management_network_active | bool %}
-# Container management tools (hmsdocker_management_network_containers): requests that come from a container, i.e. from
-# Caddy's own Docker networks, get a 403. Otherwise any container could reach them through Caddy
+# Container management tools: requests from Caddy's own Docker networks (other containers) get a 403
 (hmsd_no_containers) {
 	@hmsd_container remote_ip {{ hmsdocker_management_network_blocked_ranges | join(' ') }}
 	respond @hmsd_container "Forbidden" 403
@@ -178,7 +177,7 @@
     outpost=('authentik-proxy-' ~ hmsdocker_project_name ~ '-' ~ name ~ suffix) if (up_sso and name in hmsdocker_authentik_enabled_containers) else '',
     tinyauth=(up_sso and name in hmsdocker_tinyauth_applied_containers),
     headers=((hmsdocker_caddy_security_headers if (hmsdocker_proxy_security_hardening and up_allowlist) else {}) | combine(up.headers | default({}))),
-    management=(name in hmsdocker_management_network_containers and hmsdocker_management_network_active | bool)
+    management=(name in hmsdocker_management_network_containers)
 ) }}
 {% endif %}
 {% endfor %}

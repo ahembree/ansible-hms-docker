@@ -389,21 +389,6 @@
   when: hmsdocker_tinyauth_pocketid_external | bool
 
 # ---------------------------------------------------------------------------
-# Docker daemon settings
-# ---------------------------------------------------------------------------
-
-- name: (preflight) Validate Docker daemon settings
-  ansible.builtin.assert:
-    that:
-      - hmsdocker_docker_daemon_options_base | default({}, true) is mapping
-      - hmsdocker_docker_daemon_options_extra | default({}, true) is mapping
-    fail_msg: >-
-      hmsdocker_docker_daemon_options_base and hmsdocker_docker_daemon_options_extra must map Docker daemon
-      settings to their values, e.g. hmsdocker_docker_daemon_options_extra: { "ipv6": true }.
-      Update them in inventory/group_vars/all/hmsd_advanced.yml.
-    quiet: true
-
-# ---------------------------------------------------------------------------
 # Docker socket proxy (only checked while socket-proxy is enabled)
 # ---------------------------------------------------------------------------
 
@@ -729,40 +714,14 @@
 # root on the host. That matters most when something is reachable from the internet.
 - name: (preflight) Warn if the socket proxy is disabled while containers are exposed to the public
   ansible.builtin.set_fact:
-    hmsdocker_preflight_warnings: "{{ hmsdocker_preflight_warnings + ['socket-proxy is disabled while containers are reachable from the internet (' + (hmsdocker_socket_proxy_public | join(', ')) + '), so these containers get the unfiltered Docker socket: ' + (hmsdocker_socket_proxy_unfiltered | join(', ')) + '. Enable socket-proxy in the container map (inventory/group_vars/all/container_map.yml) to give each of them a filtered socket.'] }}"
-  vars:
-    hmsdocker_socket_proxy_enabled_map: "{{ hmsdocker_container_map | dict2items | selectattr('value.enabled', 'defined') | selectattr('value.enabled') | list }}"
-    hmsdocker_socket_proxy_public: >-
-      {{
-        (hmsdocker_socket_proxy_enabled_map | selectattr('value.expose_to_public', 'defined') | selectattr('value.expose_to_public') | map(attribute='key') | list)
-        + (['cloudflare-tunnel']
-            if (cloudflare_tunnel_enabled | default(false) | bool or hmsdocker_container_map['cloudflare-tunnel']['enabled'] | default(false) | bool)
-            else [])
-      }}
-    hmsdocker_socket_proxy_unfiltered: "{{ hmsdocker_socket_proxy_enabled_map | map(attribute='key') | select('in', hmsdocker_socket_proxy_builtin_clients.keys() | list) | list }}"
+    hmsdocker_preflight_warnings: "{{ hmsdocker_preflight_warnings + ['socket-proxy is disabled while containers are reachable from the internet, so the containers that use Docker get the unfiltered Docker socket. Enable socket-proxy in the container map (inventory/group_vars/all/container_map.yml) to give each of them a filtered socket.'] }}"
   when:
     - not (hmsdocker_container_map['socket-proxy']['enabled'] | default(false) | bool)
-    - hmsdocker_socket_proxy_public | length > 0
-    - hmsdocker_socket_proxy_unfiltered | length > 0
-
-# dockerd refuses to start with live-restore while the host is part of a swarm, so live-restore is left out then.
-# Fails quietly when Docker is not installed yet (first run): there is no swarm then.
-- name: (preflight) Check whether Docker is in swarm mode
-  ansible.builtin.command:
-    cmd: "docker info --format {{ '{{' }}.Swarm.LocalNodeState{{ '}}' }}"
-  register: hmsdocker_docker_swarm_state
-  changed_when: false
-  failed_when: false
-  check_mode: false
-  when: hmsdocker_docker_live_restore | default(true) | bool
-
-- name: (preflight) Leave live-restore off while Docker is in swarm mode
-  ansible.builtin.set_fact:
-    hmsdocker_docker_swarm_active: true
-    hmsdocker_preflight_warnings: "{{ hmsdocker_preflight_warnings + ['Docker is in swarm mode, which does not support live-restore, so hmsdocker_docker_live_restore is ignored. Set it to false in inventory/group_vars/all/hmsd_advanced.yml to hide this warning.'] }}"
-  when:
-    - hmsdocker_docker_live_restore | default(true) | bool
-    - (hmsdocker_docker_swarm_state.stdout | default('') | trim) in ['active', 'pending', 'locked', 'error']
+    - >-
+      cloudflare_tunnel_enabled | default(false) | bool
+      or hmsdocker_container_map['cloudflare-tunnel']['enabled'] | default(false) | bool
+      or hmsdocker_container_map | dict2items | selectattr('value.enabled', 'defined') | selectattr('value.enabled')
+         | selectattr('value.expose_to_public', 'defined') | selectattr('value.expose_to_public') | list | length > 0
 
 # ---------------------------------------------------------------------------
 # Print collected warnings

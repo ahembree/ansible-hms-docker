@@ -147,26 +147,16 @@ The Sonarr/Radarr family and the download clients still write to the media share
 
 ### Management Network
 
-Portainer and Dockhand have full control over Docker, which is the same as root access on the host. They are not on the shared `proxy_net` network but on their own network, `mgmt_net`, so a container that gets compromised (for example a media or request app that is reachable from the internet) cannot connect to them.
+Portainer and Dockhand have full control over Docker, which is the same as root access on the host. While one of them is enabled they are on their own network, `mgmt_net`, instead of the shared `proxy_net`, so a compromised container cannot connect to them. Only Traefik or Caddy and Homepage are on both networks.
 
-| Network | Containers |
-|-|-|
-| `mgmt_net` only | Portainer, Dockhand |
-| `mgmt_net` and `proxy_net` | Traefik or Caddy (routes to them), Homepage (for their widgets) |
-| `proxy_net` | Everything else |
+The reverse proxy also refuses requests for Portainer and Dockhand that come from its Docker networks (Traefik answers `404`, Caddy `403`). Opening them from your other devices works as before, but they can no longer be reached through the proxy from:
 
-- The network only exists while Portainer or Dockhand is enabled. Without them, nothing changes
-- You still open Portainer and Dockhand the same way from your other devices, through the reverse proxy or their exposed port
-- Homepage is on both networks, so containers on `proxy_net` can still connect to Homepage
-
-The reverse proxy is on both networks too, so it also refuses requests for Portainer and Dockhand that come from a container (Traefik answers `404`, Caddy `403`). Otherwise any container could still reach them through the proxy. A request counts as coming from a container when its source address is in one of the proxy's Docker networks, which is also the case for everything that reaches the proxy through the server itself:
-
-- Other containers, by container name or by proxy address (e.g. an Uptime Kuma HTTP monitor for Portainer, which can monitor the container through its Docker host instead)
-- A browser, `curl` or SSH tunnel on the server itself
-- Remote access through the Tailscale or NetBird container
+- Other containers (e.g. an Uptime Kuma HTTP monitor)
+- The server itself (a browser, `curl` or SSH tunnel on it)
+- The Tailscale or NetBird container
 - The Cloudflare Tunnel
 
-Enabling `expose_ports` for Portainer or Dockhand makes them reachable in those cases again, on the server's address and their port. That port is then reachable from every container as well.
+Enabling `expose_ports` for them makes them reachable in those cases on the server's address and their port, which every container can then reach too.
 
 ### Docker Socket Proxy
 
@@ -238,7 +228,7 @@ hmsdocker_docker_daemon_options_extra: {}
 hmsdocker_docker_live_restore: true
 ```
 
-The playbook writes Docker's `/etc/docker/daemon.json` from `hmsdocker_docker_daemon_options_base` (address pool and log rotation). To add or change single settings, put them in `hmsdocker_docker_daemon_options_extra`, which is merged on top of the base settings. Nested settings such as `log-opts` are merged key by key, lists are replaced:
+`hmsdocker_docker_daemon_options_extra` is merged on top of `hmsdocker_docker_daemon_options_base` (address pool and log rotation) when the playbook writes Docker's `/etc/docker/daemon.json`:
 
 ```yaml
 hmsdocker_docker_daemon_options_extra:
@@ -247,11 +237,11 @@ hmsdocker_docker_daemon_options_extra:
   ipv6: true
 ```
 
-`hmsdocker_docker_live_restore` turns on Docker's [live restore](https://docs.docker.com/engine/daemon/live-restore/): containers keep running while Docker itself is restarted or updated, instead of all being stopped and started again. It is left off (with a warning) while Docker is in swarm mode, which does not support it.
+`hmsdocker_docker_live_restore` turns on Docker's [live restore](https://docs.docker.com/engine/daemon/live-restore/): containers keep running while Docker itself is restarted or updated. Set it to `false` if Docker is in swarm mode, Docker does not start with both.
 
 :::caution
 
-Docker is restarted whenever these settings change the content of `daemon.json`. Without live restore, that restarts every container. This also applies to the one run that turns live restore on.
+Docker is restarted whenever these settings change `daemon.json`. Without live restore, and on the run that turns it on, that restarts every container.
 
 :::
 
