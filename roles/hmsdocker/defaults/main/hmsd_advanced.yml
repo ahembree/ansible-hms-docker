@@ -32,7 +32,7 @@ hmsdocker_docker_daemon_options_base:
     max-file: "3"
 
 # Extra Docker daemon settings, merged on top of the base settings above // default: {}
-# Example: hmsdocker_docker_daemon_options_extra: { "log-opts": { "max-size": "50m" }, "live-restore": true }
+# Example: hmsdocker_docker_daemon_options_extra: { "log-opts": { "max-size": "50m" }, "ipv6": true }
 hmsdocker_docker_daemon_options_extra: {}
 
 # Most home networks are a "/24" network, so this is the default // default: "24"

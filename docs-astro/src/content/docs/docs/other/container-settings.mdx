@@ -233,10 +233,8 @@ hmsdocker_docker_daemon_options_extra: {}
 hmsdocker_docker_daemon_options_extra:
   log-opts:
     max-size: "50m"
-  live-restore: true
+  ipv6: true
 ```
-
-[`live-restore`](https://docs.docker.com/engine/daemon/live-restore/) keeps containers running while Docker itself is restarted or updated. Docker does not start with it in swarm mode.
 
 :::caution
 
