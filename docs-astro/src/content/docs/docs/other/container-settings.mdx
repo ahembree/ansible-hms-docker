@@ -147,11 +147,7 @@ The Sonarr/Radarr family and the download clients still write to the media share
 
 ### Management Network
 
-```yaml
-hmsdocker_management_network_enabled: true
-```
-
-Portainer and Dockhand have full control over Docker, which is the same as root access on the host. With this enabled (the default), they are not on the shared `proxy_net` network but on their own network, `mgmt_net`, so a container that gets compromised (for example a media or request app that is reachable from the internet) cannot connect to them.
+Portainer and Dockhand have full control over Docker, which is the same as root access on the host. They are not on the shared `proxy_net` network but on their own network, `mgmt_net`, so a container that gets compromised (for example a media or request app that is reachable from the internet) cannot connect to them.
 
 | Network | Containers |
 |-|-|
@@ -163,8 +159,6 @@ Portainer and Dockhand have full control over Docker, which is the same as root 
 - You still open Portainer and Dockhand the same way, through the reverse proxy or their exposed port
 - Other containers can no longer reach them by container name (e.g. an Uptime Kuma monitor for `http://portainer:9000`). Use their proxy address instead (e.g. `https://portainer.<your domain>`)
 - Homepage is on both networks, so containers on `proxy_net` can still connect to Homepage
-
-Set it to `false` to keep Portainer and Dockhand on `proxy_net`.
 
 ### Docker Socket Proxy
 

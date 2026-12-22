@@ -93,11 +93,7 @@
 # mgmt_net only exists while a container that lives on it is enabled, so nothing changes for anyone else
 - name: Build management network fact
   ansible.builtin.set_fact:
-    hmsdocker_management_network_active: >-
-      {{
-        hmsdocker_management_network_enabled | default(true) | bool
-        and (hmsdocker_management_network_containers | select('in', hmsdocker_enabled_containers) | list | length > 0)
-      }}
+    hmsdocker_management_network_active: "{{ hmsdocker_management_network_containers | select('in', hmsdocker_enabled_containers) | list | length > 0 }}"
 
 # Containers whose Traefik router (or Caddy route) gets the Tinyauth forward auth. Tinyauth and Pocket ID are
 # left out (they serve the sign-in itself), as are containers whose routers do not use the shared middlewares.

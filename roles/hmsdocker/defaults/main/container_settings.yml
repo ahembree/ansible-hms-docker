@@ -29,13 +29,6 @@ hmsdocker_container_expose_ports: false
 # Example: hmsdocker_readonly_media_containers: ["plex", "jellyfin"]
 hmsdocker_readonly_media_containers: []
 
-### Management network
-# Puts the container management tools (portainer, dockhand), which have full control over Docker, on their own
-# Docker network (`mgmt_net`) instead of `proxy_net`, so the other containers cannot connect to them // default: true
-# Only the reverse proxy (traefik or caddy) and homepage are on both networks. The network is only created while
-# one of the management tools is enabled. See the "Container Settings" docs page.
-hmsdocker_management_network_enabled: true
-
 ### Docker socket proxy
 # While `socket-proxy` is enabled in the container map (the default), each container that uses the Docker socket gets its
 # own filtered socket that only allows the Docker API requests that container needs. See the "Docker Socket Proxy" docs page.

@@ -60,7 +60,7 @@ Service enablement is **two-stage** — gating happens at task time, not in the 
 
 Adding a service = adding a map entry in `container_map.yml` + a `templates/containers/{name}.yml.j2` fragment. No edit to the top-level compose template is needed.
 
-Networks: containers share `proxy_net` (download clients also `download_net`). Portainer and Dockhand (`hmsdocker_management_network_containers`, they hold the unfiltered Docker socket) are on `mgmt_net` instead while `hmsdocker_management_network_active` is true, i.e. `hmsdocker_management_network_enabled` is on and one of them is enabled; only Traefik/Caddy and Homepage join both. Their Traefik labels carry `traefik.docker.network` (`network=` of `labels.traefik`), because Traefik's Docker provider defaults to `proxy_net`.
+Networks: containers share `proxy_net` (download clients also `download_net`). Portainer and Dockhand (`hmsdocker_management_network_containers`, they hold the unfiltered Docker socket) are on `mgmt_net` instead while `hmsdocker_management_network_active` is true, i.e. while one of them is enabled; only Traefik/Caddy and Homepage join both. Their Traefik labels carry `traefik.docker.network` (`network=` of `labels.traefik`), because Traefik's Docker provider defaults to `proxy_net`.
 
 ### Caddy (alternative reverse proxy)
 
