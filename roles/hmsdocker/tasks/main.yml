@@ -95,6 +95,28 @@
   ansible.builtin.set_fact:
     hmsdocker_management_network_active: "{{ hmsdocker_management_network_containers | select('in', hmsdocker_enabled_containers) | list | length > 0 }}"
 
+# The reverse proxy is on both networks, so without this any container could still reach the management tools
+# through it. A request from a container reaches the proxy from one of the proxy's own Docker networks: from the
+# container's address, or from the network's gateway when the container calls the host's address (so does anything
+# else that goes through the host, like a request made on the host itself). The proxy refuses those for the
+# management tools: the address pools new networks are created from, plus the subnets of the networks that exist.
+- name: Get the subnets of the reverse proxy's Docker networks
+  ansible.builtin.import_tasks: "management_network_subnets.yml"
+  when: hmsdocker_management_network_active | bool
+
+- name: Build management network blocked ranges fact
+  ansible.builtin.set_fact:
+    hmsdocker_management_network_blocked_ranges: >-
+      {{
+        (
+          [hmsdocker_docker_network_base_subnet]
+          + ((docker_daemon_options | default({}, true))['default-address-pools'] | default([], true)
+             | selectattr('base', 'defined') | map(attribute='base') | list)
+          + hmsdocker_management_network_subnets
+        ) | hmsdocker_missing_entries
+      }}
+  when: hmsdocker_management_network_active | bool
+
 # Containers whose Traefik router (or Caddy route) gets the Tinyauth forward auth. Tinyauth and Pocket ID are
 # left out (they serve the sign-in itself), as are containers whose routers do not use the shared middlewares.
 # Built before the container prereqs, which render the Caddyfile
@@ -401,6 +423,27 @@
     # env_file: "{{ hmsdocker_compose_env.dest }}" # Commented out since this module defaults to using the .env file within the project_src location, but leaving just in case advanced users wish to point to a different location
   when:
     - not ansible_check_mode
+
+# A network created by this run from address pools the playbook does not know (Docker's own defaults) is not
+# in the ranges the reverse proxy refuses for the management tools. The next run reads its subnet from Docker.
+- name: Check the management network blocked ranges
+  when:
+    - hmsdocker_management_network_active | bool
+    - not ansible_check_mode
+  block:
+    - name: Get the subnets of the reverse proxy's Docker networks again
+      ansible.builtin.import_tasks: "management_network_subnets.yml"
+
+    - name: Fail if a Docker network of the reverse proxy is not blocked for the management tools
+      ansible.builtin.assert:
+        that:
+          - hmsdocker_management_network_subnets | hmsdocker_missing_entries(hmsdocker_management_network_blocked_ranges) | length == 0
+        fail_msg: >-
+          The reverse proxy's Docker networks use subnets
+          ({{ hmsdocker_management_network_subnets | hmsdocker_missing_entries(hmsdocker_management_network_blocked_ranges) | join(', ') }})
+          that it does not yet refuse for {{ hmsdocker_management_network_containers | join(' and ') }},
+          so other containers can reach them through the reverse proxy. Run the playbook again to block them.
+        quiet: true
 
 - name: Sleep for 15 to allow container configs to generate
   ansible.builtin.wait_for:

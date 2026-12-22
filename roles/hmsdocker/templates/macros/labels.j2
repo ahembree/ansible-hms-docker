@@ -20,19 +20,29 @@
    scheme:       'https' when the app only answers HTTPS on that port
    authentik:    false if the router never gets the Authentik middleware
    tinyauth:     false if the router never gets the Tinyauth middleware
-   network:      compose network Traefik reaches the container on, for containers that are not on proxy_net #}
-{% macro traefik(name, port, router=none, host_default=none, suffix='', scheme=none, authentik=true, tinyauth=true, network=none) %}
+   management:   true for the container management tools on mgmt_net (hmsdocker_management_network_containers):
+                 Traefik reaches the container on that network, and the router does not match requests that come
+                 from a container (hmsdocker_management_network_blocked_ranges), which get Traefik's 404. The
+                 router keeps the priority of its plain Host rule (Traefik's default is the rule's length), so
+                 the longer rule does not outrank the Authentik outpost's router for the same host #}
+{% macro traefik(name, port, router=none, host_default=none, suffix='', scheme=none, authentik=true, tinyauth=true, management=false) %}
 {% filter trim %}
 {% set router_name = (router or name) ~ suffix %}
+{% set managed = management and hmsdocker_management_network_active | bool %}
+{% set blocked = hmsdocker_management_network_blocked_ranges if managed else [] %}
+{% set host = (hmsdocker_container_map[name]['proxy_host_rule'] | default(host_default or router or name)) ~ suffix %}
 - traefik.enable=true
-{% if network %}
-- traefik.docker.network=${COMPOSE_PROJECT}_{{ network }}
+{% if managed %}
+- traefik.docker.network=${COMPOSE_PROJECT}_mgmt_net
 {% endif %}
 - traefik.http.services.{{ router_name }}-${COMPOSE_PROJECT}.loadbalancer.server.port={{ port | string }}
 {% if scheme %}
 - traefik.http.services.{{ router_name }}-${COMPOSE_PROJECT}.loadbalancer.server.scheme={{ scheme }}
 {% endif %}
-- traefik.http.routers.{{ router_name }}-${COMPOSE_PROJECT}.rule=Host(`{{ hmsdocker_container_map[name]['proxy_host_rule'] | default(host_default or router or name) }}{{ suffix }}.${HMSD_DOMAIN}`)
+- traefik.http.routers.{{ router_name }}-${COMPOSE_PROJECT}.rule=Host(`{{ host }}.${HMSD_DOMAIN}`){{ blocked | map('regex_replace', '^(.*)$', ' && !ClientIP(`\\1`)') | join('') }}
+{% if managed %}
+- traefik.http.routers.{{ router_name }}-${COMPOSE_PROJECT}.priority={{ ('Host(`' ~ host ~ '.' ~ hmsdocker_domain ~ '`)') | length | string }}
+{% endif %}
 - traefik.http.routers.{{ router_name }}-${COMPOSE_PROJECT}.middlewares={{ 'external' if name in hmsdocker_expose_public_enabled_containers else 'internal' }}-{{ 'secured' if hmsdocker_proxy_security_hardening else 'ipallowlist' }}@file{{ (',authentik-proxy-${COMPOSE_PROJECT}-' ~ name ~ suffix ~ '-midware@docker') if authentik and name in hmsdocker_authentik_enabled_containers else '' }}{{ ',tinyauth-${COMPOSE_PROJECT}@docker' if tinyauth and name in hmsdocker_tinyauth_applied_containers else '' }}
 {% endfilter %}
 {% endmacro %}

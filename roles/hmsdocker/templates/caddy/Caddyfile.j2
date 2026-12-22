@@ -12,7 +12,7 @@
 {% set seen = namespace(hosts=[]) %}
 {% set crowdsec = 'crowdsec' in hmsdocker_enabled_containers %}
 {% set access_logs = (hmsdocker_proxy_access_logs | default(false) | bool) or crowdsec %}
-{% macro site(address, upstream, allowlist=true, outpost='', tinyauth=false, headers={}, host_header='') %}
+{% macro site(address, upstream, allowlist=true, outpost='', tinyauth=false, headers={}, host_header='', management=false) %}
 {{ address }} {
 {% if (hmsdocker_proxy_access_logs | default(false) | bool) or 'crowdsec' in hmsdocker_enabled_containers %}
 	log
@@ -27,6 +27,9 @@
 	route {
 {% if 'crowdsec' in hmsdocker_enabled_containers %}
 		import hmsd_crowdsec
+{% endif %}
+{% if management %}
+		import hmsd_no_containers
 {% endif %}
 {% if allowlist %}
 		import hmsd_internal
@@ -123,6 +126,15 @@
 	respond @hmsd_denied "Forbidden" 403
 }
 
+{% if hmsdocker_management_network_active | bool %}
+# Container management tools (hmsdocker_management_network_containers): requests that come from a container, i.e. from
+# Caddy's own Docker networks, get a 403. Otherwise any container could reach them through Caddy
+(hmsd_no_containers) {
+	@hmsd_container remote_ip {{ hmsdocker_management_network_blocked_ranges | join(' ') }}
+	respond @hmsd_container "Forbidden" 403
+}
+
+{% endif %}
 # Authentik forward auth, the argument is the name of the Authentik outpost container
 (hmsd_authentik) {
 	reverse_proxy /outpost.goauthentik.io/* http://{args[0]}:9000
@@ -165,7 +177,8 @@
     allowlist=(up_allowlist and name not in hmsdocker_expose_public_enabled_containers),
     outpost=('authentik-proxy-' ~ hmsdocker_project_name ~ '-' ~ name ~ suffix) if (up_sso and name in hmsdocker_authentik_enabled_containers) else '',
     tinyauth=(up_sso and name in hmsdocker_tinyauth_applied_containers),
-    headers=((hmsdocker_caddy_security_headers if (hmsdocker_proxy_security_hardening and up_allowlist) else {}) | combine(up.headers | default({})))
+    headers=((hmsdocker_caddy_security_headers if (hmsdocker_proxy_security_hardening and up_allowlist) else {}) | combine(up.headers | default({}))),
+    management=(name in hmsdocker_management_network_containers and hmsdocker_management_network_active | bool)
 ) }}
 {% endif %}
 {% endfor %}

@@ -156,9 +156,17 @@ Portainer and Dockhand have full control over Docker, which is the same as root 
 | `proxy_net` | Everything else |
 
 - The network only exists while Portainer or Dockhand is enabled. Without them, nothing changes
-- You still open Portainer and Dockhand the same way, through the reverse proxy or their exposed port
-- Other containers can no longer reach them by container name (e.g. an Uptime Kuma monitor for `http://portainer:9000`). Use their proxy address instead (e.g. `https://portainer.<your domain>`)
+- You still open Portainer and Dockhand the same way from your other devices, through the reverse proxy or their exposed port
 - Homepage is on both networks, so containers on `proxy_net` can still connect to Homepage
+
+The reverse proxy is on both networks too, so it also refuses requests for Portainer and Dockhand that come from a container (Traefik answers `404`, Caddy `403`). Otherwise any container could still reach them through the proxy. A request counts as coming from a container when its source address is in one of the proxy's Docker networks, which is also the case for everything that reaches the proxy through the server itself:
+
+- Other containers, by container name or by proxy address (e.g. an Uptime Kuma HTTP monitor for Portainer, which can monitor the container through its Docker host instead)
+- A browser, `curl` or SSH tunnel on the server itself
+- Remote access through the Tailscale or NetBird container
+- The Cloudflare Tunnel
+
+Enabling `expose_ports` for Portainer or Dockhand makes them reachable in those cases again, on the server's address and their port. That port is then reachable from every container as well.
 
 ### Docker Socket Proxy
 

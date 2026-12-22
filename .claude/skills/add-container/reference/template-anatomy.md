@@ -92,9 +92,10 @@ is a bullet under `## Unreleased` in the newest release-notes file, with no vers
 
 - `mgmt_net` — only for container management tools that hold the unfiltered Docker socket
   (portainer, dockhand). They use it *instead of* `proxy_net` while
-  `hmsdocker_management_network_active` is true, and pass `network=` to `labels.traefik(...)`
-  so Traefik routes to them on it. Add such a container to
-  `hmsdocker_management_network_containers` in `vars/main.yml`; see `portainer.yml.j2`.
+  `hmsdocker_management_network_active` is true, and pass `management=true` to
+  `labels.traefik(...)` so Traefik routes to them on it and refuses requests that come from
+  a container. Add such a container to `hmsdocker_management_network_containers` in
+  `vars/main.yml` (Caddy reads that list); see `portainer.yml.j2`.
 
 `proxy_net`, `download_net` and `mgmt_net` are defined in
 `roles/hmsdocker/templates/docker-compose.yml.j2` — do not redefine them.

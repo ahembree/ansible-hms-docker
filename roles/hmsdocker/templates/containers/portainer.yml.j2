@@ -24,7 +24,7 @@ services:
     {% if 'portainer' in hmsdocker_traefik_enabled_containers or 'portainer' in hmsdocker_homepage_enabled_containers %}
     labels:
       {% if 'portainer' in hmsdocker_traefik_enabled_containers %}
-      {{ labels.traefik('portainer', 9000, network=('mgmt_net' if hmsdocker_management_network_active | bool else none)) | indent(6) }}
+      {{ labels.traefik('portainer', 9000, management=true) | indent(6) }}
       {% endif %}
       {% if 'portainer' in hmsdocker_homepage_enabled_containers %}
       {{ labels.homepage('portainer', 'Infrastructure', 'Portainer', 'Container Management', widget={'type': 'portainer', 'url': 'https://portainer:9443', 'env': '1', 'key': '${PORTAINER_KEY:-apikeyapikeyapikey}'}) | indent(6) }}
