@@ -28,6 +28,10 @@ services:
     {% endif %}
     networks:
       - proxy_net
+    {% if hmsdocker_management_network_active | bool %}
+      # Routes to the container management tools
+      - mgmt_net
+    {% endif %}
     volumes:
       # The Caddyfile folder of this image, see hmsdocker_caddy_config_name
       - ${HMSD_APPS_PATH}/caddy/config/{{ hmsdocker_caddy_config_name }}:/etc/caddy:ro

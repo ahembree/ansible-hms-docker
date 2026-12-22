@@ -429,7 +429,7 @@ hmsdocker_container_map:
     proxy: true
     proxy_host_rule: seerr
   socket-proxy:
-    enabled: false
+    enabled: true
   sonarr:
     authentik: false
     directory: true

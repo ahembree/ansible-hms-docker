@@ -32,11 +32,19 @@
           args: []
           path: nvidia-container-runtime
 
-    # Merge Docker daemon settings
+    # Merge Docker daemon settings: live-restore, then the user's base and extra settings (which can override it), then GPU.
+    # hmsdocker_docker_swarm_active is set by preflight: dockerd does not start with live-restore in swarm mode.
     docker_daemon_options: >-
       {{
-        hmsdocker_docker_daemon_options_base
-        | combine(hmsdocker_docker_daemon_options_gpu if hmsdocker_enable_nvidia_gpu | default(false) else {}, recursive=True)
+        ({'live-restore': true}
+          if (hmsdocker_docker_live_restore | default(true) | bool and not (hmsdocker_docker_swarm_active | default(false) | bool))
+          else {})
+        | combine(
+            hmsdocker_docker_daemon_options_base | default({}, true),
+            hmsdocker_docker_daemon_options_extra | default({}, true),
+            hmsdocker_docker_daemon_options_gpu if hmsdocker_enable_nvidia_gpu | default(false) else {},
+            recursive=True
+          )
       }}
 
   # Preflight runs first so misconfigurations fail before any host mutation

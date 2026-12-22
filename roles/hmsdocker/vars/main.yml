@@ -17,6 +17,12 @@ hmsdocker_family_override: "{{ 'redhat' if ansible_os_family | lower == 'almalin
 ansible_python_interpreter: /usr/bin/python3
 #######################################################################
 
+# Containers that are moved from proxy_net to mgmt_net by hmsdocker_management_network_enabled: they hold the
+# unfiltered Docker socket, and nothing but the reverse proxy and homepage needs to connect to them.
+hmsdocker_management_network_containers:
+  - dockhand
+  - portainer
+
 # Containers whose media share mount honors hmsdocker_readonly_media_containers.
 # Listing any other container there has no effect and triggers a preflight warning.
 # checkrr and librariarr always mount the media share read-only, so listing them is valid but changes nothing.

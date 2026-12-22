@@ -145,6 +145,27 @@ The Sonarr/Radarr family and the download clients still write to the media share
 
 :::
 
+### Management Network
+
+```yaml
+hmsdocker_management_network_enabled: true
+```
+
+Portainer and Dockhand have full control over Docker, which is the same as root access on the host. With this enabled (the default), they are not on the shared `proxy_net` network but on their own network, `mgmt_net`, so a container that gets compromised (for example a media or request app that is reachable from the internet) cannot connect to them.
+
+| Network | Containers |
+|-|-|
+| `mgmt_net` only | Portainer, Dockhand |
+| `mgmt_net` and `proxy_net` | Traefik or Caddy (routes to them), Homepage (for their widgets) |
+| `proxy_net` | Everything else |
+
+- The network only exists while Portainer or Dockhand is enabled. Without them, nothing changes
+- You still open Portainer and Dockhand the same way, through the reverse proxy or their exposed port
+- Other containers can no longer reach them by container name (e.g. an Uptime Kuma monitor for `http://portainer:9000`). Use their proxy address instead (e.g. `https://portainer.<your domain>`)
+- Homepage is on both networks, so containers on `proxy_net` can still connect to Homepage
+
+Set it to `false` to keep Portainer and Dockhand on `proxy_net`.
+
 ### Docker Socket Proxy
 
 ```yaml
@@ -152,7 +173,7 @@ hmsdocker_socket_proxy_log_level: info
 hmsdocker_socket_proxy_overrides: {}
 ```
 
-Settings for the [Docker Socket Proxy](/docs/services/socket-proxy/), which is enabled with `socket-proxy` in the [Container Map](/docs/container-list/#container-map).
+Settings for the [Docker Socket Proxy](/docs/services/socket-proxy/), which is enabled by default with `socket-proxy` in the [Container Map](/docs/container-list/#container-map).
 
 `hmsdocker_socket_proxy_log_level` is the log level of the proxies, one of `debug`, `info`, `warn` or `error` (the proxies do not start with any other value, so the playbook checks it). Blocked requests are logged at `warn`, `debug` also logs every allowed request.
 
@@ -207,6 +228,30 @@ hmsdocker_docker_network_base_subnet: "172.27.0.0/16"
 ```
 
 The IP range used for all Docker networks. Individual `/24` subnets are provisioned from this block for each Docker network. Change this if it overlaps with your internal network range.
+
+### Docker Daemon Settings
+
+```yaml
+hmsdocker_docker_daemon_options_extra: {}
+hmsdocker_docker_live_restore: true
+```
+
+The playbook writes Docker's `/etc/docker/daemon.json` from `hmsdocker_docker_daemon_options_base` (address pool and log rotation). To add or change single settings, put them in `hmsdocker_docker_daemon_options_extra`, which is merged on top of the base settings. Nested settings such as `log-opts` are merged key by key, lists are replaced:
+
+```yaml
+hmsdocker_docker_daemon_options_extra:
+  log-opts:
+    max-size: "50m"
+  ipv6: true
+```
+
+`hmsdocker_docker_live_restore` turns on Docker's [live restore](https://docs.docker.com/engine/daemon/live-restore/): containers keep running while Docker itself is restarted or updated, instead of all being stopped and started again. It is left off (with a warning) while Docker is in swarm mode, which does not support it.
+
+:::caution
+
+Docker is restarted whenever these settings change the content of `daemon.json`. Without live restore, that restarts every container. This also applies to the one run that turns live restore on.
+
+:::
 
 ### Host Network Settings
 

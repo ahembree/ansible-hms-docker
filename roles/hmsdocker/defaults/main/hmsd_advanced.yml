@@ -19,8 +19,9 @@ hmsdocker_secrets_env_mode: "0600"
 hmsdocker_docker_network_base_subnet: "172.27.0.0/16"
 
 # Base Docker daemon settings, rendered into /etc/docker/daemon.json by the geerlingguy.docker role.
-# Override the whole dict to customize — keys are not deep-merged with this default, so copy any
-# entries you want to keep. GPU runtime settings are merged in separately at play level when
+# To add or change single settings, use `hmsdocker_docker_daemon_options_extra` below instead of editing this dict.
+# Overriding this dict replaces all of it (it is not deep-merged with this default).
+# GPU runtime settings are merged in separately at play level when
 # `hmsdocker_enable_nvidia_gpu` is true and are not user-controllable.
 hmsdocker_docker_daemon_options_base:
   default-address-pools:
@@ -30,6 +31,16 @@ hmsdocker_docker_daemon_options_base:
   log-opts:
     max-size: "10m"
     max-file: "3"
+
+# Extra Docker daemon settings, merged on top of the base settings above // default: {}
+# Nested settings are merged key by key (e.g. `log-opts`), lists are replaced
+# Changing the Docker daemon settings restarts Docker
+# Example: hmsdocker_docker_daemon_options_extra: { "log-opts": { "max-size": "50m" }, "ipv6": true }
+hmsdocker_docker_daemon_options_extra: {}
+
+# Keep containers running while Docker itself is restarted or updated (Docker's "live-restore") // default: true
+# Ignored (with a warning) while Docker is in swarm mode, which does not support it
+hmsdocker_docker_live_restore: true
 
 # Most home networks are a "/24" network, so this is the default // default: "24"
 # If you don't know what this means, leave the next 2 lines alone

@@ -19,11 +19,15 @@
    suffix:       added to the router name and the subdomain, e.g. '-4k'
    scheme:       'https' when the app only answers HTTPS on that port
    authentik:    false if the router never gets the Authentik middleware
-   tinyauth:     false if the router never gets the Tinyauth middleware #}
-{% macro traefik(name, port, router=none, host_default=none, suffix='', scheme=none, authentik=true, tinyauth=true) %}
+   tinyauth:     false if the router never gets the Tinyauth middleware
+   network:      compose network Traefik reaches the container on, for containers that are not on proxy_net #}
+{% macro traefik(name, port, router=none, host_default=none, suffix='', scheme=none, authentik=true, tinyauth=true, network=none) %}
 {% filter trim %}
 {% set router_name = (router or name) ~ suffix %}
 - traefik.enable=true
+{% if network %}
+- traefik.docker.network=${COMPOSE_PROJECT}_{{ network }}
+{% endif %}
 - traefik.http.services.{{ router_name }}-${COMPOSE_PROJECT}.loadbalancer.server.port={{ port | string }}
 {% if scheme %}
 - traefik.http.services.{{ router_name }}-${COMPOSE_PROJECT}.loadbalancer.server.scheme={{ scheme }}

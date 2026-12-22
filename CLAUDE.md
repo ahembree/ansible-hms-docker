@@ -31,7 +31,7 @@ There is no separate test runner; CI in [.github/workflows/run-playbook.yml](.gi
 [hms-docker.yml](hms-docker.yml) is the only playbook. Order of operations:
 
 1. **pre_tasks** — `import_role: hmsdocker, tasks_from: preflight` validates all required vars and feature flags BEFORE any host mutation. Then optionally imports the `gpu` role.
-2. **roles** — `galaxy-roles/geerlingguy.docker` installs/configures Docker. Daemon settings (`docker_daemon_options`) are merged from a base dict and a Nvidia-runtime dict when `hmsdocker_enable_nvidia_gpu` is true.
+2. **roles** — `galaxy-roles/geerlingguy.docker` installs/configures Docker. Daemon settings (`docker_daemon_options`) are merged from `live-restore` (`hmsdocker_docker_live_restore`, left out when preflight finds Docker in swarm mode), the base dict, the user's `hmsdocker_docker_daemon_options_extra` and a Nvidia-runtime dict when `hmsdocker_enable_nvidia_gpu` is true.
 3. **tasks** — GPU CUDA-container validation, optional `unifi_dns` role, then the main `hmsdocker` role.
 
 Inventory is [inventory/hosts.yml](inventory/hosts.yml) (bare: just localhost with `ansible_connection: local`). User config lives in `inventory/group_vars/all/` and is gitignored — populated by `make config`.
@@ -59,6 +59,8 @@ Service enablement is **two-stage** — gating happens at task time, not in the 
 4. Per-service templates (e.g. `containers/jellyfin.yml.j2`) then gate feature blocks against the **derived lists**, not the raw map: `{% if 'jellyfin' in hmsdocker_traefik_enabled_containers %}`, etc. The Traefik and Homepage labels inside those blocks are written by `labels.traefik(...)` / `labels.homepage(...)` from `templates/macros/labels.j2`, not by hand.
 
 Adding a service = adding a map entry in `container_map.yml` + a `templates/containers/{name}.yml.j2` fragment. No edit to the top-level compose template is needed.
+
+Networks: containers share `proxy_net` (download clients also `download_net`). Portainer and Dockhand (`hmsdocker_management_network_containers`, they hold the unfiltered Docker socket) are on `mgmt_net` instead while `hmsdocker_management_network_active` is true, i.e. `hmsdocker_management_network_enabled` is on and one of them is enabled; only Traefik/Caddy and Homepage join both. Their Traefik labels carry `traefik.docker.network` (`network=` of `labels.traefik`), because Traefik's Docker provider defaults to `proxy_net`.
 
 ### Caddy (alternative reverse proxy)
 

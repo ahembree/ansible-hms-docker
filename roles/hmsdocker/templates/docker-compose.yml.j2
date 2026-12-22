@@ -16,3 +16,9 @@ networks:
   proxy_net:
     driver: bridge
     attachable: true
+{% if hmsdocker_management_network_active | bool %}
+  # Container management tools (portainer, dockhand). Only the reverse proxy and homepage are also on it
+  mgmt_net:
+    driver: bridge
+    attachable: false
+{% endif %}

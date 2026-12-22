@@ -7,16 +7,18 @@ sidebar:
 
 Several containers in this project talk to Docker through the Docker socket (`/var/run/docker.sock`). Full access to that socket is the same as root access on the host, and mounting it read-only (`:ro`) does not change that: `:ro` only stops the socket file itself from being replaced, every Docker API request still works.
 
-The socket proxy closes that gap. When it is enabled, each of these containers gets its own [socket-proxy](https://github.com/wollomatic/socket-proxy) container, and that proxy only lets through the Docker API requests that one container needs. For example, Traefik can read container labels and events, but cannot start containers, read logs, or run commands in other containers.
+The socket proxy closes that gap. While it is enabled (the default for new installs), each of these containers gets its own [socket-proxy](https://github.com/wollomatic/socket-proxy) container, and that proxy only lets through the Docker API requests that one container needs. For example, Traefik can read container labels and events, but cannot start containers, read logs, or run commands in other containers.
 
 ## Enabling
 
-Enable `socket-proxy` in the [Container Map](/docs/container-list/#container-map) and run the playbook:
+`socket-proxy` is enabled by default in the [Container Map](/docs/container-list/#container-map). If your `container_map.yml` already has a `socket-proxy` entry with `enabled: false`, it stays that way (`make update` does not change settings you already have), so enable it there and run the playbook:
 
 ```yaml
   socket-proxy:
     enabled: true
 ```
+
+While it is disabled and a container is reachable from the internet (`expose_to_public: true` or the Cloudflare Tunnel), the playbook prints a warning that lists the containers using the unfiltered Docker socket.
 
 For every supported container that is enabled, the playbook then:
 
@@ -57,7 +59,7 @@ Everything not listed is blocked, including running commands in containers (`exe
 These containers keep the Docker socket as before:
 
 - **Netdata** mounts the whole host filesystem (`/`), which already contains the Docker socket, so a proxy would not limit it
-- **Portainer** and **Dockhand** are container management UIs that need the whole Docker API
+- **Portainer** and **Dockhand** are container management UIs that need the whole Docker API. They are kept on their own Docker network instead, so other containers cannot connect to them, see [Management Network](/docs/other/container-settings/#management-network)
 
 ### Limits
 

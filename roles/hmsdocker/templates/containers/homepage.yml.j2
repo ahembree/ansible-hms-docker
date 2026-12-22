@@ -15,6 +15,10 @@ services:
       driver: json-file
     networks:
       - proxy_net
+    {% if hmsdocker_management_network_active | bool %}
+      # For the widgets of the container management tools
+      - mgmt_net
+    {% endif %}
     {% include 'socket_proxy/client_depends_on.j2' %}
     volumes:
     {% include 'socket_proxy/client_volume.j2' %}

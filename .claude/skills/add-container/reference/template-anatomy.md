@@ -90,7 +90,13 @@ is a bullet under `## Unreleased` in the newest release-notes file, with no vers
 - A service can declare its own private network in the same file — see `n8n.yml.j2`, which
   appends a top-level `networks: n8n_net:` block.
 
-Both `proxy_net` and `download_net` are defined in
+- `mgmt_net` — only for container management tools that hold the unfiltered Docker socket
+  (portainer, dockhand). They use it *instead of* `proxy_net` while
+  `hmsdocker_management_network_active` is true, and pass `network=` to `labels.traefik(...)`
+  so Traefik routes to them on it. Add such a container to
+  `hmsdocker_management_network_containers` in `vars/main.yml`; see `portainer.yml.j2`.
+
+`proxy_net`, `download_net` and `mgmt_net` are defined in
 `roles/hmsdocker/templates/docker-compose.yml.j2` — do not redefine them.
 
 ### `environment`
