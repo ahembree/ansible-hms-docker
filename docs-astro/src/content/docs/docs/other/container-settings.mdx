@@ -236,9 +236,11 @@ hmsdocker_docker_daemon_options_extra:
   ipv6: true
 ```
 
+Docker's [live restore](https://docs.docker.com/engine/daemon/live-restore/) is turned on by default, so containers keep running while Docker itself is restarted or updated. Set `live-restore: false` here to turn it off, which is required if Docker is in swarm mode (Docker does not start with both).
+
 :::caution
 
-Docker is restarted whenever these settings change `daemon.json`, which restarts every container.
+Docker is restarted whenever these settings change `daemon.json`. Without live restore, and on the run that turns it on, that restarts every container.
 
 :::
 
